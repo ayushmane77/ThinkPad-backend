@@ -1,9 +1,10 @@
+require("dotenv").config();
 const express = require('express');
 const mongoose = require('mongoose');
 const routes = require('./Routes/index.js');
 const app = express();
 const cors = require("cors");
-require("dotenv").config();
+
 
 app.use(cors());
 
