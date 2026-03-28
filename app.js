@@ -6,7 +6,13 @@ const app = express();
 const cors = require("cors");
 
 
-app.use(cors());
+app.use(cors({
+  origin: [
+    "http://localhost:5173",     // local dev
+    "https://your-frontend.vercel.app" // production (later)
+  ],
+  credentials: true
+}));
 
 
 app.use(express.json());
