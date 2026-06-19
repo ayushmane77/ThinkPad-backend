@@ -15,7 +15,14 @@ const noteSchema = new mongoose.Schema({
         ref:'users',
         required:true
     },
-    
+    files: [
+        {
+            filename: { type: String, required: true },
+            originalname: { type: String, required: true },
+            mimetype: { type: String, required: true },
+            size: { type: Number, required: true }
+        }
+    ]
 },{timestamps:true});
 
 module.exports = mongoose.model('notes',noteSchema,'Notes');

@@ -3,6 +3,7 @@ node_modules/
 
 # Environment variables
 .env
+public
 
 # Logs
 npm-debug.log*

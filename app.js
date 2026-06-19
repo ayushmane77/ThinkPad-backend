@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require('express');
 const mongoose = require('mongoose');
+const path = require('path');
 const routes = require('./Routes/index.js');
 const app = express();
 const cors = require("cors");
@@ -9,6 +10,7 @@ const cors = require("cors");
 app.use(cors({
   origin: [
     "http://localhost:5173",     // local dev
+    "http://localhost:4173",     // local dev
     "https://your-frontend.vercel.app" // production (later)
   ],
   credentials: true
@@ -16,6 +18,7 @@ app.use(cors({
 
 
 app.use(express.json());
+app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 
 const PORT = process.env.PORT || 4000;
 

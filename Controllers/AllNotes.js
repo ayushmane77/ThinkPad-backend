@@ -1,13 +1,26 @@
 const Notes = require('../Models/Notes.js');
+const path = require('path');
+const fs = require('fs');
+
+const uploadsDir = path.join(__dirname, '..', 'public', 'uploads');
 
 exports.createNote = (async (req, res) => {
     const { title, content } = req.body;
-    const userId = req.user.userId // Assuming auth middleware adds user info to req
+    const userId = req.user.userId;
+
+    const files = (req.files || []).map(f => ({
+        filename: f.filename,
+        originalname: f.originalname,
+        mimetype: f.mimetype,
+        size: f.size
+    }));
+
     try {
         const newNote = new Notes({
             title,
             content,
-            userId
+            userId,
+            files
         })
         const savedNote = await newNote.save();
         res.status(201).json({
@@ -15,6 +28,11 @@ exports.createNote = (async (req, res) => {
             note: savedNote
         });
     } catch (err) {
+        // Clean up uploaded files if note save fails
+        files.forEach(f => {
+            const filePath = path.join(uploadsDir, f.filename);
+            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        });
         res.status(500).json({
             message: "Error creating note",
             error: err.message
@@ -98,6 +116,7 @@ exports.updateNote = async (req, res) => {
         });
     }
 };
+
 exports.deleteNote = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.userId;
@@ -114,6 +133,12 @@ exports.deleteNote = async (req, res) => {
             });
         }
 
+        // Delete associated files from disk
+        (deletedNote.files || []).forEach(f => {
+            const filePath = path.join(uploadsDir, f.filename);
+            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        });
+
         return res.status(200).json({
             message: "Note deleted successfully"
         });
@@ -121,6 +146,40 @@ exports.deleteNote = async (req, res) => {
     } catch (err) {
         return res.status(500).json({
             message: "Error deleting note",
+            error: err.message
+        });
+    }
+};
+
+exports.deleteFile = async (req, res) => {
+    const { id, filename } = req.params;
+    const userId = req.user.userId;
+
+    try {
+        const note = await Notes.findOne({ _id: id, userId });
+
+        if (!note) {
+            return res.status(404).json({ message: "Note not found or unauthorized" });
+        }
+
+        const fileIndex = note.files.findIndex(f => f.filename === filename);
+        if (fileIndex === -1) {
+            return res.status(404).json({ message: "File not found in note" });
+        }
+
+        // Remove from disk
+        const filePath = path.join(uploadsDir, filename);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+
+        // Remove from note
+        note.files.splice(fileIndex, 1);
+        await note.save();
+
+        return res.status(200).json({ message: "File deleted successfully", note });
+
+    } catch (err) {
+        return res.status(500).json({
+            message: "Error deleting file",
             error: err.message
         });
     }
